@@ -161,4 +161,26 @@ header h1 {
   justify-content: space-around;
   gap: 20px;
 }
+
+/* ... (todos os seus estilos anteriores terminam aqui) ... */
+
+/* Estilos para telas menores (tablets e celulares) */
+@media (max-width: 768px) {
+  .kanban-board {
+    /* Muda a direção do flexbox de linha para coluna */
+    flex-direction: column;
+    /* Alinha as colunas no centro verticalmente */
+    align-items: center;
+  }
+
+  .kanban-column {
+    /* Faz a coluna ocupar quase toda a largura da tela */
+    width: 90%;
+  }
+
+  .input-area {
+    /* Garante que a área de input não ultrapasse a tela */
+    max-width: 90%;
+  }
+}
 </style>
