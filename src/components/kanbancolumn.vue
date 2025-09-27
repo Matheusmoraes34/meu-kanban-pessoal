@@ -2,7 +2,12 @@
   <div class="kanban-column" @drop="onDrop" @dragover.prevent @dragenter.prevent>
     <h2>{{ title }}</h2>
     <div class="tasks">
-      <TaskCard v-for="task in tasks" :key="task.id" :task="task" />
+      <TaskCard 
+        v-for="task in tasks" 
+        :key="task.id" 
+        :task="task"
+        @delete-task="emitDeleteTask" 
+      />
     </div>
   </div>
 </template>
@@ -13,24 +18,18 @@ import TaskCard from './taskcard.vue';
 export default {
   components: { TaskCard },
   props: {
-    title: {
-      type: String,
-      required: true
-    },
-    tasks: {
-      type: Array,
-      default: () => []
-    },
-    columnId: {
-      type: String,
-      required: true
-    }
+    title: { type: String, required: true },
+    tasks: { type: Array, default: () => [] },
+    columnId: { type: String, required: true }
   },
   methods: {
     onDrop(event) {
       const taskId = event.dataTransfer.getData('text/plain');
-      // Emite um evento para o componente pai (App.vue) com os dados necessários
       this.$emit('task-dropped', { taskId: parseInt(taskId), targetColumnId: this.columnId });
+    },
+    // Este método recebe o evento do TaskCard e o passa para cima
+    emitDeleteTask(taskId) {
+      this.$emit('delete-task', taskId);
     }
   }
 };

@@ -18,18 +18,21 @@
           column-id="todo"
           :tasks="tasks.todo"
           @task-dropped="moveTask"
+          @delete-task="deleteTask"
         />
         <KanbanColumn 
           title="Em Andamento" 
           column-id="in-progress"
           :tasks="tasks['in-progress']"
           @task-dropped="moveTask"
+          @delete-task="deleteTask"
         />
         <KanbanColumn 
           title="Concluído" 
           column-id="done"
           :tasks="tasks.done"
           @task-dropped="moveTask"
+          @delete-task="deleteTask"
         />
       </div>
     </main>
@@ -81,23 +84,22 @@ export default {
     },
     moveTask({ taskId, targetColumnId }) {
       let taskToMove = null;
-      let sourceColumnId = null;
-
-      // Encontrar a tarefa e de qual coluna ela veio
       for (const columnId in this.tasks) {
         const taskIndex = this.tasks[columnId].findIndex(t => t.id === taskId);
         if (taskIndex !== -1) {
-          taskToMove = this.tasks[columnId][taskIndex];
-          sourceColumnId = columnId;
-          // Remover a tarefa da coluna de origem
-          this.tasks[columnId].splice(taskIndex, 1);
+          taskToMove = this.tasks[columnId].splice(taskIndex, 1)[0];
           break;
         }
       }
-
-      // Adicionar a tarefa à coluna de destino, se encontrada
       if (taskToMove) {
         this.tasks[targetColumnId].push(taskToMove);
+      }
+    },
+    deleteTask(taskIdToDelete) {
+      if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+        for (const columnId in this.tasks) {
+          this.tasks[columnId] = this.tasks[columnId].filter(task => task.id !== taskIdToDelete);
+        }
       }
     }
   }
@@ -105,7 +107,7 @@ export default {
 </script>
 
 <style>
-/* Os estilos globais podem permanecer, mas vamos mover os específicos */
+/* ESTA SEÇÃO PROVAVELMENTE ESTAVA FALTANDO */
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background-color: #f4f7f9;
