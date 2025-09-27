@@ -16,7 +16,7 @@
             <button @click="addTask">+</button>
           </div>
           <div class="tasks">
-            <div v-for="task in todoTasks" :key="task.id" class="task-card">
+            <div v-for="task in tasks.todo" :key="task.id" class="task-card">
               {{ task.title }}
             </div>
           </div>
@@ -38,23 +38,56 @@ export default {
   data() {
     return {
       newTask: '',
-      todoTasks: [
-        { id: 1, title: 'Configurar o ambiente de desenvolvimento' },
-        { id: 2, title: 'Criar estrutura base do Vue.js' }
-      ],
+      // Agora, a lista de tarefas é um objeto mais completo
+      tasks: {
+        'todo': [
+          { id: 1, title: 'Configurar o ambiente de desenvolvimento' },
+          { id: 2, title: 'Criar estrutura base do Vue.js' }
+        ],
+        'in-progress': [],
+        'done': []
+      },
       nextTaskId: 3
     };
   },
+  // O "watch" (observador) é uma ferramenta do Vue que reage a mudanças nos dados
+  watch: {
+    // Toda vez que o objeto 'tasks' for alterado, esta função será executada
+    tasks: {
+      handler(newTasks) {
+        // localStorage só pode salvar texto, então convertemos nosso objeto para uma string JSON
+        localStorage.setItem('kanban-tasks', JSON.stringify(newTasks));
+      },
+      deep: true // 'deep' é importante para observar mudanças dentro do objeto
+    }
+  },
+  // "mounted" é um "gancho de ciclo de vida" do Vue. O código aqui dentro
+  // roda uma única vez, assim que o componente é montado na tela.
+  mounted() {
+    // Tentamos carregar as tarefas salvas do localStorage
+    const savedTasks = localStorage.getItem('kanban-tasks');
+    if (savedTasks) {
+      // Se encontramos tarefas salvas, convertemos a string de volta para um objeto
+      this.tasks = JSON.parse(savedTasks);
+
+      // Também precisamos atualizar o nextTaskId para evitar IDs duplicados
+      const allTasks = [...this.tasks.todo, ...this.tasks.in-progress, ...this.tasks.done];
+      if (allTasks.length > 0) {
+        this.nextTaskId = Math.max(...allTasks.map(t => t.id)) + 1;
+      }
+    }
+  },
   methods: {
     addTask() {
-      if (this.newTask.trim() === '') return; // Não adiciona tarefas vazias
+      if (this.newTask.trim() === '') return;
 
-      this.todoTasks.push({
+      // Modificamos para adicionar a tarefa na coluna 'todo' do nosso novo objeto
+      this.tasks.todo.push({
         id: this.nextTaskId++,
         title: this.newTask
       });
 
-      this.newTask = ''; // Limpa o campo de input
+      this.newTask = '';
     }
   }
 };
