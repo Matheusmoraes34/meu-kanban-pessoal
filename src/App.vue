@@ -4,74 +4,67 @@
       <h1>Meu Kanban Pessoal</h1>
     </header>
     <main>
+      <div class="input-area">
+        <input 
+          v-model="newTask" 
+          @keyup.enter="addTask" 
+          placeholder="Adicionar nova tarefa..."
+        />
+        <button @click="addTask">+</button>
+      </div>
       <div class="kanban-board">
-        <div class="kanban-column">
-          <h2>A Fazer</h2>
-          <div class="input-area">
-            <input 
-              v-model="newTask" 
-              @keyup.enter="addTask" 
-              placeholder="Adicionar nova tarefa..."
-            />
-            <button @click="addTask">+</button>
-          </div>
-          <div class="tasks">
-            <div v-for="task in tasks.todo" :key="task.id" class="task-card">
-              {{ task.title }}
-            </div>
-          </div>
-        </div>
-
-        <div class="kanban-column">
-          <h2>Em Andamento</h2>
-        </div>
-        <div class="kanban-column">
-          <h2>Concluído</h2>
-        </div>
+        <KanbanColumn 
+          title="A Fazer" 
+          column-id="todo"
+          :tasks="tasks.todo"
+          @task-dropped="moveTask"
+        />
+        <KanbanColumn 
+          title="Em Andamento" 
+          column-id="in-progress"
+          :tasks="tasks['in-progress']"
+          @task-dropped="moveTask"
+        />
+        <KanbanColumn 
+          title="Concluído" 
+          column-id="done"
+          :tasks="tasks.done"
+          @task-dropped="moveTask"
+        />
       </div>
     </main>
   </div>
 </template>
 
 <script>
+import KanbanColumn from './components/kanbancolumn.vue';
+
 export default {
+  components: { KanbanColumn },
   data() {
     return {
       newTask: '',
-      // Agora, a lista de tarefas é um objeto mais completo
       tasks: {
-        'todo': [
-          { id: 1, title: 'Configurar o ambiente de desenvolvimento' },
-          { id: 2, title: 'Criar estrutura base do Vue.js' }
-        ],
+        'todo': [],
         'in-progress': [],
         'done': []
       },
-      nextTaskId: 3
+      nextTaskId: 1
     };
   },
-  // O "watch" (observador) é uma ferramenta do Vue que reage a mudanças nos dados
   watch: {
-    // Toda vez que o objeto 'tasks' for alterado, esta função será executada
     tasks: {
       handler(newTasks) {
-        // localStorage só pode salvar texto, então convertemos nosso objeto para uma string JSON
         localStorage.setItem('kanban-tasks', JSON.stringify(newTasks));
       },
-      deep: true // 'deep' é importante para observar mudanças dentro do objeto
+      deep: true
     }
   },
-  // "mounted" é um "gancho de ciclo de vida" do Vue. O código aqui dentro
-  // roda uma única vez, assim que o componente é montado na tela.
   mounted() {
-    // Tentamos carregar as tarefas salvas do localStorage
     const savedTasks = localStorage.getItem('kanban-tasks');
     if (savedTasks) {
-      // Se encontramos tarefas salvas, convertemos a string de volta para um objeto
       this.tasks = JSON.parse(savedTasks);
-
-      // Também precisamos atualizar o nextTaskId para evitar IDs duplicados
-      const allTasks = [...this.tasks.todo, ...this.tasks.in-progress, ...this.tasks.done];
+      const allTasks = [...this.tasks.todo, ...this.tasks['in-progress'], ...this.tasks.done];
       if (allTasks.length > 0) {
         this.nextTaskId = Math.max(...allTasks.map(t => t.id)) + 1;
       }
@@ -80,21 +73,39 @@ export default {
   methods: {
     addTask() {
       if (this.newTask.trim() === '') return;
-
-      // Modificamos para adicionar a tarefa na coluna 'todo' do nosso novo objeto
       this.tasks.todo.push({
         id: this.nextTaskId++,
         title: this.newTask
       });
-
       this.newTask = '';
+    },
+    moveTask({ taskId, targetColumnId }) {
+      let taskToMove = null;
+      let sourceColumnId = null;
+
+      // Encontrar a tarefa e de qual coluna ela veio
+      for (const columnId in this.tasks) {
+        const taskIndex = this.tasks[columnId].findIndex(t => t.id === taskId);
+        if (taskIndex !== -1) {
+          taskToMove = this.tasks[columnId][taskIndex];
+          sourceColumnId = columnId;
+          // Remover a tarefa da coluna de origem
+          this.tasks[columnId].splice(taskIndex, 1);
+          break;
+        }
+      }
+
+      // Adicionar a tarefa à coluna de destino, se encontrada
+      if (taskToMove) {
+        this.tasks[targetColumnId].push(taskToMove);
+      }
     }
   }
 };
 </script>
 
 <style>
-/* Estilos globais */
+/* Os estilos globais podem permanecer, mas vamos mover os específicos */
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background-color: #f4f7f9;
@@ -117,34 +128,13 @@ header h1 {
   color: #2c3e50;
 }
 
-main {
-  width: 100%;
-}
-
-.kanban-board {
-  display: flex;
-  justify-content: space-around;
-  gap: 20px;
-}
-
-.kanban-column {
-  background-color: #e9eef2;
-  border-radius: 8px;
-  padding: 15px;
-  width: 300px;
-  min-height: 400px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.kanban-column h2 {
-  text-align: center;
-  margin-top: 0;
-}
-
 .input-area {
   display: flex;
   gap: 10px;
   margin-bottom: 15px;
+  max-width: 300px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .input-area input {
@@ -164,15 +154,9 @@ main {
   cursor: pointer;
 }
 
-.input-area button:hover {
-  background-color: #369a6e;
-}
-
-.task-card {
-  background-color: white;
-  padding: 10px;
-  border-radius: 4px;
-  margin-bottom: 10px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+.kanban-board {
+  display: flex;
+  justify-content: space-around;
+  gap: 20px;
 }
 </style>
